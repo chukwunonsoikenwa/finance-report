@@ -1,0 +1,12 @@
+name: finance_transform
+version: '1.0.0'
+config-version: 2
+
+profile: finance_transform
+
+model-paths: ["models"]
+
+models:
+  finance_transform:
+    +schema: dev
+    +materialized: table

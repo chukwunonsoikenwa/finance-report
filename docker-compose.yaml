@@ -1,0 +1,133 @@
+services:
+  db:
+    image: postgres:18
+    container_name: finance_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: finance_data
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./postgres/data:/var/lib/postgresql
+      - ./postgres/data/18/docker/airflow_init.sql:/docker-entrypoint-initdb.d/airflow_init.sql:ro
+      - ./postgres/data/18/docker/superset_init.sql:/docker-entrypoint-initdb.d/superset_init.sql:ro
+
+    networks:
+      - my_network
+      
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  airflow:
+    image: apache/airflow:latest
+    container_name: airflow
+    restart: unless-stopped
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@db:5432/airflow_db
+      AIRFLOW__CORE__FERNET_KEY: 'hk0MqtynxOSZzv_sImto2DKetmhuA5_DW6FItKWtFNs='
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
+      AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
+      PYTHONPATH: /opt/airflow
+      DB_HOST: db
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASSWORD: admin
+      DB_NAME: finance_data
+      DBT_PROJECT_HOST_PATH: /Users/NonsoIkenwa/Documents/GitHub/dataflow_project/repos/weather-data-project/dbt
+    ports:
+      - "8000:8080"
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./api_request.py:/opt/airflow/api_request.py:ro
+      - ./insert_records.py:/opt/airflow/insert_records.py:ro
+      - ./.env:/opt/airflow/.env:ro
+      - ./dbt:/opt/airflow/dbt:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    
+    networks:
+      - my_network
+
+    command: standalone
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  dbt:
+    build:
+      context: ./dbt
+      dockerfile: Dockerfile
+    image: weather-dbt:1.11.11-postgres
+    container_name: dbt
+    restart: unless-stopped
+    environment:
+      DBT_PROFILES_DIR: /opt/dbt
+      DBT_TARGET: dev
+      DBT_USER: postgres
+      DBT_PASSWORD: admin
+      DBT_HOST: db
+      DBT_PORT: '5432'
+      DBT_DBNAME: finance_data
+    volumes:
+      - ./dbt:/opt/dbt
+    working_dir: /opt/dbt
+    depends_on:
+      - db
+    command: ["dbt", "run"]
+    networks:
+      - my_network
+
+  superset:
+    build:
+      context: ./superset
+      dockerfile: Dockerfile
+    image: finance-superset:latest
+    container_name: superset
+    restart: unless-stopped
+    environment:
+      SUPERSET_SECRET_KEY: local-development-secret-change-me
+      ADMIN_USERNAME: admin
+      ADMIN_FIRST_NAME: Superset
+      ADMIN_LAST_NAME: Admin
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: admin
+      SUPERSET_HOME: /app/superset_home
+    ports:
+      - "9000:8088"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - superset_home:/app/superset_home
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        superset db upgrade &&
+        (superset fab create-admin
+        --username "$${ADMIN_USERNAME}"
+        --firstname "$${ADMIN_FIRST_NAME}"
+        --lastname "$${ADMIN_LAST_NAME}"
+        --email "$${ADMIN_EMAIL}"
+        --password "$${ADMIN_PASSWORD}" || true) &&
+        superset init &&
+        superset run -h 0.0.0.0 -p 8088
+    networks:
+      - my_network
+    depends_on:
+      db:
+        condition: service_healthy
+
+networks:
+  my_network:
+    driver: bridge
+
+volumes:
+  superset_home:

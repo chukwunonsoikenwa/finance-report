@@ -1,0 +1,22 @@
+version: 2
+sources:
+  - name: finance_data
+    schema: dev
+    tables:
+      - name: raw_finance_data
+        description: "This table contains raw finance data."
+        columns:
+          - name: id
+            description: "The unique identifier for each record."
+          - name: symbol
+            description: "The stock symbol associated with the finance data."
+          - name: current_price
+            description: "The current price of the stock."
+          - name: day_high
+            description: "The highest price of the stock for the day."
+          - name: day_low
+            description: "The lowest price of the stock for the day."
+          - name: opening_price
+            description: "The opening price of the stock."
+          - name: quote_time
+            description: "The timestamp of the market quote."

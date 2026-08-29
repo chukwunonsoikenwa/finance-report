@@ -1,0 +1,40 @@
+{
+    "path_count": 135,
+    "parsed_path_count": 1,
+    "static_analysis_path_count": 1,
+    "static_analysis_parsed_path_count": 1,
+    "is_partial_parse_enabled": true,
+    "is_static_analysis_enabled": true,
+    "read_files_elapsed": 0.02206787499744678,
+    "load_macros_elapsed": 0.0003684170005726628,
+    "parse_project_elapsed": 0.10542258300120011,
+    "patch_sources_elapsed": 2.0666004274971783e-05,
+    "process_manifest_elapsed": 0.00025874999846564606,
+    "load_all_elapsed": 0.24299270800111117,
+    "projects": [
+        {
+            "project_name": "finance_transform",
+            "elapsed": 0.10536641700309701,
+            "parsers": [
+                {
+                    "parser": "model",
+                    "elapsed": 0.10535841700038873,
+                    "parsed_path_count": 1
+                }
+            ],
+            "parsed_path_count": 1
+        },
+        {
+            "project_name": "dbt_postgres",
+            "elapsed": 0,
+            "parsers": [],
+            "parsed_path_count": 0
+        },
+        {
+            "project_name": "dbt",
+            "elapsed": 0,
+            "parsers": [],
+            "parsed_path_count": 0
+        }
+    ]
+}
