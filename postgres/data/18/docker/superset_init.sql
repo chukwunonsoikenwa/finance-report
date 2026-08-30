@@ -5,4 +5,4 @@ create DATABASE superset_db OWNER superset;
 create user example with password 'change_me_example_password';
 create DATABASE example_db OWNER example;
 GRANT ALL PRIVILEGES ON DATABASE superset_db TO superset;
-GRANT ALL PRIVILEGES ON DATABASE superset_db TO example;
+GRANT ALL PRIVILEGES ON DATABASE superset_db TO example:
