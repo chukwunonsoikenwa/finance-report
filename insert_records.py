@@ -11,7 +11,7 @@ def connect_to_db():
             host=os.getenv("DB_HOST", "localhost"),
             port=os.getenv("DB_PORT", "5434"),
             user=os.getenv("DB_USER", "postgres"),
-            password=os.getenv("DB_PASSWORD", "admin"),
+            password=os.getenv("DB_PASSWORD"),
             database=os.getenv("DB_NAME", "finance_data")
         )
         return conn
@@ -97,8 +97,12 @@ def main():
         data = fetch_data()
         insert_data(conn, data)
     except Exception as e:
-        print(f"An error occurred: {e}")    
+        print(f"An error occurred: {e}")
     finally:
         if conn:
             conn.close()
             print("Database connection closed.")
+
+
+if __name__ == "__main__":
+    main()

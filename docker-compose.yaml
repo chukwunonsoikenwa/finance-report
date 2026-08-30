@@ -3,22 +3,20 @@ services:
     image: postgres:18
     container_name: finance_db
     restart: unless-stopped
+    env_file:
+      - ./.env
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: admin
-      POSTGRES_DB: finance_data
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
     ports:
       - "5434:5432"
     volumes:
       - ./postgres/data:/var/lib/postgresql
-      - ./postgres/data/18/docker/airflow_init.sql:/docker-entrypoint-initdb.d/airflow_init.sql:ro
-      - ./postgres/data/18/docker/superset_init.sql:/docker-entrypoint-initdb.d/superset_init.sql:ro
-
     networks:
       - my_network
-      
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -27,19 +25,21 @@ services:
     image: apache/airflow:latest
     container_name: airflow
     restart: unless-stopped
+    env_file:
+      - ./.env
     environment:
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@db:5432/airflow_db
-      AIRFLOW__CORE__FERNET_KEY: 'hk0MqtynxOSZzv_sImto2DKetmhuA5_DW6FItKWtFNs='
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${DB_USER}:${DB_PASSWORD}@db:5432/${POSTGRES_DB}
+      AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: 'true'
       AIRFLOW__CORE__LOAD_EXAMPLES: 'false'
       PYTHONPATH: /opt/airflow
       DB_HOST: db
       DB_PORT: '5432'
-      DB_USER: postgres
-      DB_PASSWORD: admin
-      DB_NAME: finance_data
-      DBT_PROJECT_HOST_PATH: /Users/NonsoIkenwa/Documents/GitHub/dataflow_project/repos/weather-data-project/dbt
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      DBT_PROJECT_HOST_PATH: ${DBT_PROJECT_HOST_PATH}
     ports:
       - "8000:8080"
     volumes:
@@ -51,12 +51,9 @@ services:
       - ./.env:/opt/airflow/.env:ro
       - ./dbt:/opt/airflow/dbt:ro
       - /var/run/docker.sock:/var/run/docker.sock
-    
     networks:
       - my_network
-
     command: standalone
-
     depends_on:
       db:
         condition: service_healthy
@@ -67,15 +64,17 @@ services:
       dockerfile: Dockerfile
     image: weather-dbt:1.11.11-postgres
     container_name: dbt
-    restart: unless-stopped
+    restart: "no"
+    env_file:
+      - ./.env
     environment:
       DBT_PROFILES_DIR: /opt/dbt
       DBT_TARGET: dev
-      DBT_USER: postgres
-      DBT_PASSWORD: admin
-      DBT_HOST: db
-      DBT_PORT: '5432'
-      DBT_DBNAME: finance_data
+      DBT_USER: ${DBT_USER}
+      DBT_PASSWORD: ${DBT_PASSWORD}
+      DBT_HOST: ${DBT_HOST}
+      DBT_PORT: '${DBT_PORT}'
+      DBT_DBNAME: ${DBT_DBNAME}
     volumes:
       - ./dbt:/opt/dbt
     working_dir: /opt/dbt
@@ -92,16 +91,29 @@ services:
     image: finance-superset:latest
     container_name: superset
     restart: unless-stopped
+    env_file:
+      - ./.env
     environment:
-      SUPERSET_SECRET_KEY: local-development-secret-change-me
-      ADMIN_USERNAME: admin
-      ADMIN_FIRST_NAME: Superset
-      ADMIN_LAST_NAME: Admin
-      ADMIN_EMAIL: admin@example.com
-      ADMIN_PASSWORD: admin
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      DATABASE_DIALECT: ${DATABASE_DIALECT}
+      DATABASE_HOST: ${DATABASE_HOST}
+      DATABASE_PORT: ${DATABASE_PORT}
+      DATABASE_DB: ${DATABASE_DB}
+      DATABASE_USER: ${DATABASE_USER}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD}
+      EXAMPLES_DB: ${EXAMPLES_DB}
+      EXAMPLES_HOST: ${EXAMPLES_HOST}
+      EXAMPLES_PORT: ${EXAMPLES_PORT}
+      EXAMPLES_USER: ${EXAMPLES_USER}
+      EXAMPLES_PASSWORD: ${EXAMPLES_PASSWORD}
+      ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME}
+      ADMIN_FIRST_NAME: ${SUPERSET_ADMIN_FIRST_NAME}
+      ADMIN_LAST_NAME: ${SUPERSET_ADMIN_LAST_NAME}
+      ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
       SUPERSET_HOME: /app/superset_home
     ports:
-      - "9000:8088"
+      - "8088:8088"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

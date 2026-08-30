@@ -8,5 +8,4 @@ model-paths: ["models"]
 
 models:
   finance_transform:
-    +schema: dev
     +materialized: table

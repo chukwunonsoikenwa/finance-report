@@ -2,7 +2,7 @@
   
     
 
-  create  table "finance_data"."dev_dev"."staging__dbt_tmp"
+  create  table "finance_data"."dev"."staging__dbt_tmp"
   
   
     as

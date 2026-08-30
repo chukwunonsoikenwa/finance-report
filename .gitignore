@@ -1,0 +1,12 @@
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Docker runtime state
+postgres/data/
+__pycache__/
+*.pyc
+
+# Editor and OS metadata
+.DS_Store
